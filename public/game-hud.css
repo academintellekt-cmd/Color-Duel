@@ -1,0 +1,100 @@
+/* Color-Duel game HUD.
+   Landscape 1920x1080 (player screen) and portrait 1080x1920.
+   Scores with the 2x2 press pads sit in the top corners; the play area
+   takes the rest of the height. The rules below deliberately reset the
+   absolute rhythm layout inherited from test-mode.css. */
+
+/* --- rhythm chrome: keep the logo and clock compact at the top --- */
+.game.rhythm-game,.game.ring-game{padding-top:15vh!important}
+.game.rhythm-game>.brand,.game.ring-game>.brand{top:1.5vh!important;font-size:clamp(24px,3.2vw,56px)!important}
+.game.rhythm-game>.timer,.game.ring-game>.timer{top:7.5vh!important;font-size:clamp(24px,2.8vw,48px)!important;z-index:6}
+.game.ring-game{padding-right:2vw!important;padding-bottom:2vh!important;padding-left:2vw!important}
+
+/* --- shared grid: scores on top, play area below --- */
+.game .rhythm-layout{
+  position:relative!important;
+  top:auto!important;bottom:auto!important;left:auto!important;right:auto!important;
+  display:grid!important;
+  grid-template-columns:1fr 1fr;
+  grid-template-rows:auto minmax(0,1fr);
+  align-items:stretch;
+  gap:1vh 2vw;
+  width:100%!important;
+  height:100%!important;
+  margin:0!important;
+  padding:0!important;
+}
+.game .rhythm-layout>.blue-score{grid-column:1;grid-row:1;justify-self:start}
+.game .rhythm-layout>.orange-score{grid-column:2;grid-row:1;justify-self:end}
+.game .rhythm-layout>.rhythm-center{grid-column:1/3;grid-row:2;min-height:0}
+
+.game .rhythm-score{
+  position:relative!important;top:auto!important;left:auto!important;right:auto!important;
+  width:100%!important;max-width:min(420px,44vw);
+  min-height:0!important;
+  padding:1vh 1vw;gap:.4vh;z-index:5;overflow:visible;
+}
+.game .rhythm-score b{font-size:clamp(38px,4.6vw,80px)}
+.game .rhythm-score span{font-size:clamp(14px,1.4vw,24px)}
+.game .rhythm-score small{font-size:clamp(13px,1.2vw,20px)}
+.game .rhythm-score em{height:1.1em;font-size:clamp(14px,1.3vw,22px)}
+.game .rhythm-score strong{font-size:clamp(18px,2vw,32px)}
+
+.press-pad{display:grid;grid-template-columns:repeat(2,1fr);gap:4px;width:clamp(46px,5.5vw,74px);margin:6px auto 0}
+.press-key{display:block;width:100%;aspect-ratio:1;border-radius:4px;border:1px solid #ffffff55;opacity:.28;transition:opacity .12s,filter .12s,box-shadow .12s}
+.press-key.on{opacity:1;filter:brightness(1.5);box-shadow:0 0 12px currentColor}
+
+.game .rhythm-center{
+  height:100%!important;min-height:0;min-width:0;
+  display:flex!important;align-items:stretch!important;justify-content:center;
+  margin:0!important;padding:0;
+}
+
+/* Rhythm duel: two narrow fields, each with four lanes. */
+.rhythm-duel{display:grid;grid-template-columns:1fr 1fr;gap:2vw;width:100%;max-width:1080px;height:100%;margin:0 auto}
+.duel-field{display:flex;justify-content:center;min-width:0;height:100%}
+.game .duel-field .rhythm-field{width:min(100%,500px)!important;height:100%!important;margin:0 auto!important}
+.rhythm-lane{transition:filter .16s ease,opacity .16s ease}
+.rhythm-lane.flash{filter:brightness(1.55);opacity:.92}
+
+/* Ping-pong field follows the same play area. */
+.ping-game .ping-field{width:min(100%,1000px)!important;height:100%!important;margin:0 auto}
+
+/* Colour ring stays a circle inside the play area. */
+.ring-game .ring-stage{height:100%!important;width:auto!important;aspect-ratio:1;margin:auto!important}
+
+.note.pop{animation:note-pop .28s ease-out forwards}
+@keyframes note-pop{0%{opacity:1;transform:translate(-50%,-50%) scale(1)}100%{opacity:0;transform:translate(-50%,-50%) scale(1.9)}}
+
+/* Combination and other card modes: do not stretch across 1920. */
+.game .hud{max-width:min(1500px,94vw);margin:10vh auto 0;gap:min(3vw,48px)}
+.game .hud .player{height:min(48vh,560px);width:100%;max-width:520px;justify-self:center}
+.game .hud .center{min-width:0}
+
+/* Leaderboard: production styles, not only the preview class. */
+.leaders-screen{justify-content:flex-start;gap:1.2vh;padding:3vh 4vw}
+.leaders-screen>.brand{position:static!important;font-size:clamp(28px,6vw,80px)!important;line-height:1;margin:0;white-space:nowrap}
+.leaders-screen h1{margin:0;font-size:clamp(18px,3.4vw,48px);text-align:center}
+.leaders-table{width:min(1100px,100%);flex:1 1 auto;min-height:0;overflow:auto;scrollbar-width:thin}
+.leaders-table table{width:100%;table-layout:fixed;border-collapse:collapse;font-size:clamp(13px,1.6vw,26px)}
+.leaders-table th,.leaders-table td{padding:.6vh 1vw;text-align:left;overflow-wrap:anywhere}
+.leaders-table thead th{position:sticky;top:0;background:#0a132a;z-index:1}
+.leaders-table th:first-child{width:8%}
+.leaders-table th:nth-child(3){width:30%}
+.leaders-table th:last-child{width:22%}
+body[data-role="control"] .leaders-screen{padding-bottom:12vh}
+
+/* Portrait player screen, if the second display is rotated. */
+body.portrait .game.rhythm-game,body.portrait .game.ring-game{padding-top:10vh!important}
+body.portrait .game .rhythm-score{max-width:44vw}
+body.portrait .game .rhythm-duel{max-width:96vw;gap:3vw}
+body.portrait .game .duel-field .rhythm-field{width:min(100%,44vw)!important}
+body.portrait .game .hud{max-width:94vw;margin-top:12vh;gap:2vw}
+body.portrait .game .hud .player{height:min(34vh,420px);max-width:100%}
+body.portrait .leaders-screen{padding:2vh 3vw}
+.positions-screen .positions-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(220px,.8fr) minmax(0,1fr);align-items:center;gap:2vw;width:100%;max-width:1500px;margin-top:3vh}
+.positions-side{display:flex;flex-direction:column;align-items:center;gap:1vh;min-width:0}.positions-side b{font-size:clamp(26px,4vw,68px);max-width:100%;overflow-wrap:anywhere;text-align:center;line-height:1.05}.positions-side small{font-size:clamp(15px,1.8vw,28px);color:#9ea3ad;text-align:center}.positions-arrow{font-size:clamp(64px,9vw,150px);line-height:1;color:#ffb14a;text-shadow:0 0 22px #ff910066}
+.positions-center{display:flex;flex-direction:column;align-items:center;gap:.6vh;text-align:center;min-width:0}.positions-center h1{font-size:clamp(18px,2.6vw,40px);margin:0;text-align:center;overflow-wrap:anywhere}.positions-count{font-size:clamp(72px,15vw,210px);font-weight:1000;line-height:1}
+body.portrait .positions-screen .positions-row{grid-template-columns:1fr;gap:2vh}body.portrait .positions-side{flex-direction:row;justify-content:center;gap:3vw}
+.tech-side-overlay{position:fixed;inset:0;z-index:9000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2vh;background:#02050aee;color:#fff;text-align:center;padding:4vh 4vw}
+.tech-side-overlay .tech-side-arrow{font-size:clamp(130px,25vw,380px);line-height:1;color:#ffb14a;text-shadow:0 0 40px #ff9100}.tech-side-overlay b{font-size:clamp(28px,4.6vw,72px)}

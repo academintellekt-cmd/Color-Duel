@@ -2,25 +2,42 @@ const test=require('node:test'),assert=require('node:assert/strict'),fs=require(
 const{Technician,Lighting}=require('../lib/technician');
 const{LedSerial}=require('../lib/led-serial');
 const staff={employee_id:'tech-1',role:'technician',name:'Technician'};
+const device=(id='USB',ordinal=0)=>JSON.stringify([id,ordinal]);
+const key=(button,id='USB',ordinal=0)=>JSON.stringify([id,ordinal,`button:${button}`]);
+const frame=(active=[],devices=[device()])=>({active:active.map(value=>typeof value==='string'?value:JSON.stringify(value)),devices});
+function fresh(tech){tech.input(frame([]));return tech}
+function press(tech,value,devices=[device()]){tech.input(frame([value],devices));tech.input(frame([],devices))}
 test('settings require a technician, persist on disk and keep button bindings unique',t=>{
   const dir=fs.mkdtempSync(path.join(os.tmpdir(),'color-tech-'));t.after(()=>fs.rmSync(dir,{recursive:true,force:true}));
   const file=path.join(dir,'settings.json'),tech=new Technician({file,preview:true});
   assert.throws(()=>tech.command({type:'capture',slot:0}),/bracelet/);
-  tech.gateway({staff});tech.command({type:'capture',slot:0});tech.rawButtons([7]);
-  assert.deepEqual(tech.settings.buttons,[7,1,2,3,4,5,6,0]);
+  tech.gateway({staff});tech.command({type:'capture',slot:0});fresh(tech);press(tech,key(7));
+  assert.deepEqual(tech.settings.buttons.map(value=>JSON.parse(value)[2]),['button:7','button:1','button:2','button:3','button:4','button:5','button:6','button:0']);
   tech.command({type:'port',port:'COM17'});tech.command({type:'language',language:'de'});
   const restored=new Technician({file,preview:true});assert.deepEqual(restored.settings,tech.settings);
   assert.throws(()=>tech.command({type:'port',port:'../bad'}));assert.equal(tech.settings.ledPort,'COM17');
 });
+test('capture assigns the first new button even when an axis or another input is active',()=>{
+  const tech=fresh(new Technician({preview:true}));tech.gateway({staff});tech.command({type:'capture',slot:2});
+  tech.input(frame([key(15),JSON.stringify(['USB',0,'axis:0:+'])]));
+  assert.equal(JSON.parse(tech.settings.buttons[2])[2],'button:15');assert.equal(tech.capture,null);
+});
+test('debounce ignores repeats of the same button within the configured window',()=>{
+  const tech=fresh(new Technician({preview:true}));tech.gateway({staff});tech.save({debounceMs:100});
+  press(tech,key(5));assert.equal(tech.counters[5],1);
+  press(tech,key(5));assert.equal(tech.counters[5],1);
+  tech.lastPress[key(5)]=0;press(tech,key(5));assert.equal(tech.counters[5],2);
+});
+
 test('technician counters wrap after 15 and capture accepts buttons beyond the first eight',()=>{
-  const tech=new Technician({preview:true});tech.gateway({staff});
-  tech.command({type:'capture',slot:4});tech.rawButtons([23]);assert.equal(tech.settings.buttons[4],23);assert.equal(tech.capture,null);
-  for(let i=0;i<15;i++)tech.rawButtons([23]);assert.equal(tech.counters[4],15);
-  tech.rawButtons([23]);assert.equal(tech.counters[4],0);
-  tech.rawButtons([23]);assert.equal(tech.counters[4],1);
-  const hits=[];tech.on('hit',(...hit)=>hits.push(hit));tech.gateway({staff:null});tech.rawButtons([23,0]);
+  const tech=fresh(new Technician({preview:true}));tech.gateway({staff});tech.save({debounceMs:0});
+  tech.command({type:'capture',slot:4});press(tech,key(23));assert.equal(JSON.parse(tech.settings.buttons[4])[2],'button:23');assert.equal(tech.capture,null);
+  for(let i=0;i<15;i++)press(tech,key(23));assert.equal(tech.counters[4],15);
+  press(tech,key(23));assert.equal(tech.counters[4],0);
+  press(tech,key(23));assert.equal(tech.counters[4],1);
+  const hits=[];tech.on('hit',(...hit)=>hits.push(hit));tech.gateway({staff:null});tech.input(frame([]));for(const value of[key(23),key(0)])tech.input(frame([value]));
   assert.deepEqual(hits,[[1,'red'],[0,'red']]);
-  tech.gateway({staff:null,blocked:true});tech.rawButtons([23]);assert.equal(hits.length,2);
+  tech.gateway({staff:null,blocked:true});tech.input(frame([]));tech.input(frame([key(23)]));assert.equal(hits.length,2);
 });
 test('calibration commits exactly eight distinct corners and cancellation keeps old mapping',()=>{
   const tech=new Technician({preview:true}),channels=[];tech.on('calibrate',n=>channels.push(n));tech.gateway({staff});

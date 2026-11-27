@@ -1,6 +1,7 @@
 const assert=require('assert');const fs=require('fs');const path=require('path');
 const root=path.join(__dirname,'..');
 const app=fs.readFileSync(path.join(root,'public','app.js'),'utf8');
+const main=fs.readFileSync(path.join(root,'main.js'),'utf8');
 const control=fs.readFileSync(path.join(root,'public','control.html'),'utf8');
 const player=fs.readFileSync(path.join(root,'public','player.html'),'utf8');
 assert(app.includes("phase:'lobby'"),'boots into the duel lobby');
@@ -16,21 +17,17 @@ assert(player.includes('../lib/lobby-options.js'));
 const esBody=app.split(/\r?\n/).find(l=>l.startsWith('function endSession('))||'';
 assert(esBody.includes('clearTimeout(roundTimer)')&&esBody.includes("audio?.crossfade('menu')"),'endSession stops round timer and music');
 assert(/if\(state\.sessionId\)\s*\{?\s*api\.strivexFinal/.test(esBody),'final report guarded by sessionId');
-assert(app.split("state.scores=[0,0];state.errors=[0,0];state.accuracy=[0,0];state.phase='ready'").length-1>=2,'ready starts from a clean score');
-assert(app.includes("if(cfg.interfaceTestMode)beginCountdown();else showEnterCall()"),'preview starts countdown directly; normal launch keeps the enter call');
-assert(app.includes('syncEnterCall();'),'render closes the enter call once the phase moves on');
-assert(app.includes('ENTER_CALL_MS=10000')&&app.includes('setTimeout(hideEnterCall,ENTER_CALL_MS)'),'enter call lasts 10 s');
+assert((app.match(/state\.scores=\[0,0\];state\.errors=\[0,0\];state\.accuracy=\[0,0\]/g)||[]).length>=2,'starts reset scores');
+assert(!app.includes('showEnterCall')&&!app.includes("state.phase='ready'")&&!app.includes('ENTER_CALL_MS'),'no enter call or ready gate');
+assert(app.includes("audio?.crossfade('menu');beginCountdown()}"),'unlock starts the countdown directly');
+assert(!app.includes('data-action="quit"')&&!app.includes('function controls()'),'no in-game quit/back control');
+assert(app.includes("languageWidget(){if(role!=='control'||state.phase!=='lobby')return''"),'language selector is only on the lobby screen');
+assert(app.includes("const afterLeaderboard=()=>endSession(sessionExpirePending?'timeout':'completed')"),'a finished round closes the paid session');
+assert(app.includes('control-game">${title()}<div class="timer">${fmt(state.remainingMs)}'),'control shows the round timer');
+assert(app.includes("colors=['green','yellow','blue','red']"),'rhythm lanes are green, yellow, blue, red');
+assert(app.includes('colorLane={green:0,yellow:1,blue:2,red:3}'),'rhythm notes follow the lane order');
 assert(app.includes("action==='leaders'){state.manualLeaders=true;state.phase='leaderboard'}"),'Records opens the leaderboard from the lobby');
 assert(app.includes("action==='leaders-back'){state.manualLeaders=false;state.phase='lobby'}"),'back returns to the lobby');
-assert(control.includes('../lib/session-records.js'),'control page loads session-records');
-assert(app.includes("records:SessionRecords.bestRecords(state.userIds,sessionRounds,'color-duel',"),'session end reports XP records');
-assert(app.includes("setLobbyOverlay({type:'profile',uid:profile,state:'loading'},CABINET_IDLE_MS);api.striveXLobby({type:'profile',uid:profile})"),'tapping a card asks for the profile');
-assert(app.includes("else if(e.type==='profile'){if(lobbyOverlay?.type==='profile'&&lobbyOverlay.uid===e.uid)"),'only the open profile is filled in');
-assert(app.indexOf('data-lobby-profile-remove')<app.indexOf("if(at('data-lobby-dismiss')&&"),'remove inside the profile window is handled before its backdrop closes it');
-const main=fs.readFileSync(path.join(root,'main.js'),'utf8');
-assert(main.includes("strivex.on('profile',x=>emit('strivex-event',{type:'profile',...x}))")&&main.includes("x?.type==='profile'&&typeof strivex.requestProfile==='function'"),'main forwards profile requests and answers');
-assert(main.includes("strivex.on('avatar-saved',x=>emit('strivex-event',{type:'avatar_saved',...x}))")&&main.includes("x?.type==='avatar_save'&&typeof strivex.saveAvatar==='function'"),'main forwards avatar saves and answers');
-assert(app.indexOf('StrivexCabinet.click(e.target,lobbyOverlay)')<app.indexOf("const idle=at('data-lobby-idle')")&&app.includes("api.striveXLobby({type:'avatar_save',uid:r.save.uid,avatar:r.save.avatar})"),'cabinet taps are handled first and saves go to the Gateway');
 console.log('lobby wiring tests passed');
 const test=require('node:test');
 const appHead=app.slice(0,app.indexOf('const esc='));
@@ -56,12 +53,11 @@ test('control screen renders the queue bar outside the lobby',()=>{
 test('strip is hidden under the technician layer and follows the session/reserved rule',()=>{
   assert(/function queueShown\(\)\{if\(role!=='control'\|\|technicianOpen\(\)\)return false;return!!state\.sessionId\|\|state\.phase==='lobby'&&queue\?\.state==='reserved'\}/.test(app),'session: all phases; no session: only reserved on the lobby; never under the technician layer');
   assert(app.includes('function technicianOpen(){return!!(technicianState.staff||technicianState.blocked)}'),'same condition that shows the technician layer (settings, calibration, blocked screen)');
-  assert(app.includes('api.onTechnician(snapshot=>{const was=technicianOpen();technicianState=snapshot;technicianView.update(snapshot);if(technicianOpen()!==was)render()})'),'the strip hides and returns with the layer, with the last queue state');
+  assert(app.includes('const was=technicianOpen()')&&app.includes('if(technicianOpen()!==was)render()'),'the strip hides and returns with the layer, with the last queue state');
 });
 test('queue buttons send their commands',()=>{
   assert(app.includes("const QUEUE_ACTIONS={'queue-open':'queue_open','queue-done':'queue_done','queue-cancel':'queue_cancel'}"),'button -> command map');
   assert(app.includes('else if(QUEUE_ACTIONS[b.dataset.action]&&!technicianOpen())api.striveXLobby({type:QUEUE_ACTIONS[b.dataset.action]})'),'queue buttons go to the Gateway');
-  assert(app.indexOf('QUEUE_ACTIONS[b.dataset.action]')<app.indexOf("b.dataset.action==='quit'"),'checked before the quit/end handlers');
 });
 test('queue view is cleared when the Gateway connection drops',()=>{
   assert(app.includes("setQueue(e.state==='none'?null:e)}else if(e.type==='scan')"),"queue 'none' clears the view");

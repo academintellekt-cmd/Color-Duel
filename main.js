@@ -76,13 +76,19 @@ function windowAt(display, file, c) {
   }
   if (designMode) w.on('close', () => setImmediate(() => app.quit()));
   w.webContents.on('did-finish-load', () => {
-    if (file === 'player.html' && lastState) w.webContents.send('state-update', lastState);
-    if(technician)w.webContents.send('tech-state',technician.snapshot());
+    if (file === 'player.html' && lastState && !w.isDestroyed()) w.webContents.send('state-update', lastState);
+    if(technician&&!w.isDestroyed())w.webContents.send('tech-state',technician.snapshot());
+  });
+  w.on('closed', () => {
+    const sibling = w === controlWindow ? playerWindow : w === playerWindow ? controlWindow : null;
+    if (w === controlWindow) controlWindow = null;
+    if (w === playerWindow) playerWindow = null;
+    if (sibling && !sibling.isDestroyed()) sibling.close();
   });
   w.loadFile(path.join(__dirname, 'public', file));
   return w;
 }
-function emit(channel, data) { controlWindow?.webContents.send(channel, data); }
+function emit(channel, data) { if (controlWindow && !controlWindow.isDestroyed()) controlWindow.webContents.send(channel, data); }
 function setupStrivex(c) {
   const demo = !!(c.strivex.demoLobby && c.strivex.developmentMode);
   strivex = demo ? new DemoGateway({ paidSeconds: 300 }) : new StrivexSession({ host: '127.0.0.1', port: c.strivex.wsPort || 4210, game: 'color-duel', version: app.getVersion(), protocol: 1 });
@@ -107,7 +113,7 @@ function setupStrivex(c) {
     else if (x?.type === 'queue_done' && typeof strivex.queueDone === 'function') strivex.queueDone();
     else if (x?.type === 'queue_cancel' && typeof strivex.queueCancel === 'function') strivex.queueCancel();
     else if (x?.type === 'demo-reset' && previewMode) strivex.resetPreview?.();
-    else if(x?.type==='profile'&&typeof strivex.requestProfile==='function')strivex.requestProfile(String(x.uid||''));else if(x?.type==='avatar_save'&&typeof strivex.saveAvatar==='function')strivex.saveAvatar(String(x.uid||''),x.avatar);else if(x?.type==='demo-tap' && demo) strivex.tap(String(x.code || ''));
+    else if (x?.type === 'demo-tap' && demo) strivex.tap(String(x.code || ''));
   });
   ipcMain.on('strivex-simulate', (_e, x) => {
     if (c.strivex.developmentMode && x.type === 'start') strivex.unlock?.({ session_id: `SIM-${Date.now()}`, user: { uid: 'SIM', name: 'Test Player' }, paid_seconds: x.paid_seconds || 300 });
@@ -117,10 +123,10 @@ app.whenReady().then(async () => {
   runtimeConfig = loadConfig();
   technician=new Technician({file:path.join(app.getPath('userData'),'technician-settings.json'),preview:previewMode,language:runtimeConfig.language,ledPort:previewMode||runtimeConfig.ledSerial.enabled===false?'off':runtimeConfig.ledSerial.port||'auto'});
   lighting=new Lighting(command=>ledDevice?.send(command),technician);
-  technician.on('change',snapshot=>{for(const w of[controlWindow,playerWindow])w?.webContents.send('tech-state',snapshot)});
-  technician.on('enter',()=>emit('technician-enter',{}));
+  technician.on('change',snapshot=>{for(const w of[controlWindow,playerWindow])if(w&&!w.isDestroyed())w.webContents.send('tech-state',snapshot)});
+  technician.on('enter',()=>{emit('technician-enter',{});refreshPorts()});
   technician.on('settings',()=>lighting.update(lastState||{phase:'lobby'},true));
-  technician.on('hit',(player,color)=>emit('test-hit',[player,color]));
+  technician.on('hit',(player,color)=>emit('mapped-hit',[player,color]));
   technician.on('port',port=>{ledChange=ledChange.then(()=>configureLed(port)).catch(error=>{technician.error=error.message;technician.publish()})});
   technician.on('ports',()=>refreshPorts());
   technician.on('gateway-command',action=>{if(!strivex.technicianCommand(action))throw Error('GATEWAY_OFFLINE')});
@@ -133,7 +139,7 @@ app.whenReady().then(async () => {
   ipcMain.handle('get-config', () => runtimeConfig);
   ipcMain.on('state-update', (event, s) => {
     if (event.sender !== controlWindow?.webContents) return;
-    lastState = s; playerWindow?.webContents.send('state-update', s);lighting.update(s);
+    lastState = s; if (playerWindow && !playerWindow.isDestroyed()) playerWindow.webContents.send('state-update', s);lighting.update(s);
   });
   ipcMain.on('led-command', (event,x)=>{
     if(event.sender!==controlWindow?.webContents||technician.staff||technician.blocked)return;
@@ -141,7 +147,8 @@ app.whenReady().then(async () => {
   });
   ipcMain.handle('tech-snapshot',()=>technician.snapshot());
   ipcMain.handle('tech-command',(_event,command)=>{try{return technician.command(command)}catch(error){technician.error=error.message;technician.publish();return technician.snapshot()}});
-  ipcMain.on('gamepad-buttons',(event,indices)=>{if(event.sender!==controlWindow?.webContents||!Array.isArray(indices)||indices.length>128)return;try{technician.rawButtons(indices)}catch(error){technician.error=error.message;technician.publish()}});
+  ipcMain.on('gamepad-frame',(event,frame)=>{if(event.sender!==controlWindow?.webContents)return;try{technician.input(frame)}catch(error){technician.error=error.message;technician.publish()}});
+  ipcMain.on('set-language',(event,language)=>{if(event.sender!==controlWindow?.webContents)return;try{technician.save({language:String(language||'')});technician.publish()}catch(error){technician.error=error.message;technician.publish()}});
   controlWindow = windowAt(d.control, 'control.html', runtimeConfig); playerWindow = windowAt(d.player, 'player.html', runtimeConfig);
   if (designMode) stopDesignWatch = require('./lib/design-mode').watchDesign(__dirname, () => [controlWindow, playerWindow]);
   await configureLed(technician.settings.ledPort);await sensorDevice.start();await refreshPorts();
