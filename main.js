@@ -85,7 +85,7 @@ function windowAt(display, file, c) {
 function emit(channel, data) { controlWindow?.webContents.send(channel, data); }
 function setupStrivex(c) {
   const demo = !!(c.strivex.demoLobby && c.strivex.developmentMode);
-  strivex = demo ? new DemoGateway({ paidSeconds: 300 }) : new StrivexSession({ host: '127.0.0.1', port: c.strivex.wsPort || 4210, game: 'color-duel', version: app.getVersion(), protocol: 1 });
+  strivex = demo ? new DemoGateway({ paidSeconds: 300 }) : new StrivexSession({outboxDirectory:path.join(app.getPath('userData'),'session-result-outbox'), host: '127.0.0.1', port: c.strivex.wsPort || 4210, game: 'color-duel', version: app.getVersion(), protocol: 1 });
   for (const type of ['unlock', 'lock', 'expired', 'lobby', 'scan']) strivex.on(type, x => emit('strivex-event', { type, ...x }));
   strivex.on('tick', remainingMs => emit('strivex-event', { type: 'tick', remainingMs }));
   strivex.on('start-denied', x => emit('strivex-event', { type: 'start_denied', ...x }));
