@@ -16,7 +16,7 @@
 .tech-toolbar{display:flex;gap:16px;align-items:flex-end;flex-wrap:wrap;border:1px solid var(--line);background:#101a2ac9;padding:14px;border-radius:14px}
 .tech-toolbar>label{flex:1;min-width:220px;font-size:12px;color:#a3b5cb}
 .tech-port{display:flex;gap:6px;margin-top:7px}
-.tech-port input{background:#080f1c;border:1px solid #35445a;border-radius:9px;width:100px;min-width:0;padding:9px;font-size:14px}
+.tech-port input,.tech-port select{background:#080f1c;border:1px solid #35445a;border-radius:9px;width:100px;min-width:0;padding:9px;font-size:14px}
 .tech-port button{font-size:12px;padding:10px}
 .tech-station{display:flex;flex-direction:column;gap:7px;align-items:flex-start}
 .tech-chip{font-size:11px;font-weight:700;color:#48d59d}.tech-chip.blocked{color:#ff917c}
@@ -44,8 +44,8 @@
 .tech-slot.is-hit .tech-button{box-shadow:0 0 24px color-mix(in srgb,var(--slot-color) 60%,transparent)}
 .tech-slot .tech-corner{position:absolute;z-index:1;display:flex;gap:5px;align-items:center;background:none;border:0;padding:0;color:#91a6bf;font-size:10px}
 .tech-corner i{width:25px;height:25px;border:2px solid var(--slot-color);border-radius:50%;display:block;background:#101d2f;box-shadow:0 0 12px color-mix(in srgb,var(--slot-color) 22%,transparent)}
-.tech-slot.pos-0 .tech-corner{top:0;left:0}.tech-slot.pos-2 .tech-corner{top:0;right:0;flex-direction:row-reverse}
-.tech-slot.pos-1 .tech-corner{bottom:0;left:0}.tech-slot.pos-3 .tech-corner{bottom:0;right:0;flex-direction:row-reverse}
+.tech-slot.pos-0 .tech-corner{top:0;left:0}.tech-slot.pos-2 .tech-corner{bottom:0;left:0}
+.tech-slot.pos-1 .tech-corner{top:0;right:0;flex-direction:row-reverse}.tech-slot.pos-3 .tech-corner{bottom:0;right:0;flex-direction:row-reverse}
 .tech-corner.mapped i{background:#3fba8e;border-color:#91ffcb}
 .tech-corner:hover i{background:#fff;box-shadow:0 0 20px #ffffff88}
 .tech-wizard{display:flex;gap:12px;align-items:center;border:1px solid #86b3cb;border-radius:12px;padding:12px;background:#213140;font-size:12px}
@@ -76,3 +76,6 @@
  .tech-toolbar{gap:12px;padding:12px}.tech-toolbar>label{flex-basis:100%}.tech-station{flex:1}.tech-toolbar .tech-setup{max-width:48%}.tech-hint{font-size:10px}.tech-player{padding:12px}.tech-arena{gap:10px 20px;padding:4px}.tech-slot{padding:22px 12px}.tech-button{padding:10px 9px;gap:5px}.tech-button>b{font-size:15px}.tech-player h2{font-size:17px}.tech-binding strong{font-size:18px}.tech-corner i{width:24px;height:24px}.tech-wizard{flex-wrap:wrap}.tech-wizard>span{min-width:60%}
  .tech-screen{min-height:900px}.tech-slot{padding:15px 6px}.tech-arena{gap:8px 14px}.tech-button{padding:8px 7px;gap:8px 5px}.tech-button>b{font-size:clamp(12px,2.8vw,26px)}.tech-binding{font-size:8px;gap:3px}.tech-binding strong{font-size:16px}.tech-binding small{font-size:8px}.tech-count{gap:3px;font-size:8px}.tech-count b{min-width:22px;height:24px;font-size:14px}.tech-button>button{font-size:10px;padding:7px 2px}
 }
+.tech-sides{display:flex;align-items:center;justify-content:space-between;gap:18px;flex-wrap:wrap;margin:0 0 18px;padding:16px;border:1px solid #2b3f5c;border-radius:14px;background:#0e1a2d;color:#eef6ff}
+.tech-sides b{font-size:18px}.tech-sides p{margin:4px 0 0;color:#a7bdd6;font-size:14px}.tech-sides-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.tech-sides-actions small{color:#93a9c4;font-size:12px;max-width:360px}
+.tech-check{display:flex;align-items:center;gap:8px;font-size:14px;white-space:nowrap}.tech-screen .tech-sides-actions button.secondary{background:#203047}

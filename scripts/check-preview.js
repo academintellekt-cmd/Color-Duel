@@ -51,7 +51,7 @@ app.whenReady().then(async () => {
     assert(actualConfig.designMode && actualConfig.interfaceTestMode && actualConfig.strivex.demoLobby);
     assert.equal(actualConfig.ledSerial.enabled, false); assert.equal(actualConfig.sensorSerial.enabled, false);
     assert(!control.isKiosk() && !control.isFullScreen());
-    control.setContentSize(440, 850); player.setContentSize(960, 540);
+    control.setContentSize(440, 850); player.setContentSize(1920, 1080);
     await click('[data-collapse]');
     await run(`window.previewTestPad={index:0,id:'Preview test USB',connected:true,buttons:Array.from({length:8},()=>({pressed:false,value:0}))};Object.defineProperty(navigator,'getGamepads',{value:()=>[window.previewTestPad],configurable:true});true`);
     await until(()=>run(`document.querySelector('[data-gamepad-status]')?.textContent.includes('Preview test USB')`),'preview gamepad detected');
@@ -88,12 +88,21 @@ app.whenReady().then(async () => {
         await run(`window.previewTestPad.buttons.forEach(b=>b.pressed=false);true`);
       }
       await key(player, 'Q'); await key(control, 'U');
+      if (mode !== 'combination') {
+        const fit = await player.webContents.executeJavaScript(`(()=>{
+          const rect=el=>{const r=el.getBoundingClientRect();return{top:r.top,bottom:r.bottom,left:r.left,right:r.right}};
+          return {vh:innerHeight,vw:innerWidth,scores:[...document.querySelectorAll('.rhythm-layout>.rhythm-score')].map(rect),fields:[...document.querySelectorAll('.rhythm-field,.ping-field,.ring-stage')].map(rect)};
+        })()`);
+        assert(fit.scores.length && fit.scores.every(x=>x.top>=-1&&x.bottom<=fit.vh+1&&x.left>=-1&&x.right<=fit.vw+1), `${mode} scores fit the player screen`);
+        assert(fit.fields.length && fit.fields.every(x=>x.top>=-1&&x.bottom<=fit.vh+1&&x.left>=-1&&x.right<=fit.vw+1), `${mode} field fits the player screen`);
+        assert(Math.max(...fit.scores.map(x=>x.bottom))<=Math.min(...fit.fields.map(x=>x.top))+1, `${mode} field does not overlap the scores`);
+      }
       await capture(`${mode}-player`, player);
       await until(() => latest.phase === 'lobby', `${mode} complete cycle`);
       assert.equal(latest.lobbyPlayers.length, 0); assert.equal(latest.sessionId, null);
     }
     await click('.preview-toggle');
-    for (const phase of ['ready', 'countdown', 'gameover', 'results', 'leaderboard', 'rules', 'lobby']) {
+    for (const phase of ['countdown', 'gameover', 'results', 'leaderboard', 'rules', 'lobby']) {
       await click(`[data-preview="${phase}"]`);
       assert.equal(latest.phase, phase === 'rules' ? 'lobby' : phase);
       if (phase === 'results' || phase === 'leaderboard') {
@@ -114,7 +123,7 @@ app.whenReady().then(async () => {
     await until(() => run(`!!document.querySelector('link[href*="designRefresh"]')`), 'live CSS refresh');
     assert.equal(latest.lobbyPlayers.length, 2);
     assert.equal(await run(`localStorage.getItem('color-duel.leaderboard')`), null, 'preview never writes the normal leaderboard');
-    // Normal renderer keeps its old lobby and start flow without preview UI.
+    // Normal renderer uses the same no-enter, auto-countdown flow without preview UI.
     const normal = new BrowserWindow({ show: false, width: 540, height: 960, webPreferences: { preload: path.join(root, 'preload.js'), contextIsolation: true, nodeIntegration: false } });
     normalWindows.add(normal.webContents.id);
     await normal.loadFile(path.join(root, 'public', 'control.html'));
@@ -122,7 +131,8 @@ app.whenReady().then(async () => {
     assert.equal(await normal.webContents.executeJavaScript(`!!document.querySelector('.visual-preview,.preview-tools')`), false);
     assert((await normal.webContents.executeJavaScript(`document.body.innerText`)).includes('Настройки'));
     normal.webContents.send('strivex-event', { type: 'unlock', users: [{ uid: 'A', name: 'A' }, { uid: 'B', name: 'B' }], session_id: 'normal-check', paid_seconds: 120 });
-    await until(() => normal.webContents.executeJavaScript(`!!document.querySelector('[data-lobby-enter]')`), 'normal enter call remains');
+    await until(() => normal.webContents.executeJavaScript(`!!document.querySelector('.countdown')`), 'normal auto countdown');
+    assert.equal(await normal.webContents.executeJavaScript(`!!document.querySelector('[data-lobby-enter],[data-action="quit"],.language-widget')`), false, 'no enter/quit/language after start');
     normal.destroy();
     captureDefaults = true;
     control.webContents.reloadIgnoringCache();
@@ -137,7 +147,7 @@ app.whenReady().then(async () => {
       await capture(`lobby-${width}x${height}`, control);
     }
     assert.deepEqual(errors, [], 'renderer errors');
-    console.log('PASS: real preview main; isolated data; no COM; both-window bracelets and hits; one USB gamepad for both players, no hold repeats; four full game cycles; screen panel; fixed START; cleared pairs; reload recovery; live CSS; 3 portrait sizes; normal renderer unchanged.');
+    console.log('PASS: real preview main; isolated data; no COM; both-window bracelets and hits; one USB gamepad for both players, no hold repeats; four full game cycles; screen panel; fixed START; cleared pairs; reload recovery; live CSS; 3 portrait sizes; normal renderer starts without enter/quit/language and uses the TNT flow.');
     clearTimeout(timeout); app.quit();
   } catch (error) { console.error(error, errors); clearTimeout(timeout); app.exit(1); }
 });

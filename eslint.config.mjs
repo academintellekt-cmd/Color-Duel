@@ -7,17 +7,18 @@ import { defineConfig } from 'eslint/config';
 const pageGlobals = {
   LightningAudio: 'readonly',
   LobbyOptions: 'readonly',
+  ScanRoute: 'readonly',
   StrivexCabinet: 'readonly',
   SessionRecords: 'readonly',
   ColorDuelLobby: 'readonly',
   ColorDuelEngine: 'readonly',
   ColorDuelPreview: 'readonly',
   ColorDuelGamepad: 'readonly',
+  LightningInput: 'readonly',
   ColorDuelTechnician: 'readonly',
 };
 
 export default defineConfig([
-  // public/vendor/ is the customer's avatar renderer, kept byte-for-byte.
   { ignores: ['dist/', 'node_modules/', 'arduino/', 'public/vendor/'] },
   js.configs.recommended,
   { rules: { 'no-empty': ['error', { allowEmptyCatch: true }] } },

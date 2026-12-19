@@ -12,7 +12,7 @@ class ColorDuelPreview {
       <small data-preview-status></small><small data-gamepad-status>Геймпад: нет подключения — нажмите кнопку</small><div class="preview-grid">
       ${button('bracelet:111', 'Браслет 111')}${button('bracelet:222', 'Браслет 222')}
       ${button('technician', 'Техник 777')}${button('lobby', 'Лобби / сброс')}${button('rules', 'Правила')}
-      ${button('ready', 'Ожидание')}${button('countdown', 'Отсчёт')}
+      ${button('countdown', 'Отсчёт')}
       ${button('game', 'Игра')}${button('gameover', 'GAME OVER')}
       ${button('results', 'Результаты')}${button('leaderboard', 'Лидеры')}
       </div><label>Игровой режим<select data-preview-mode><option value="combination">Цветовая комбинация</option><option value="rhythm">Ритм-дуэль</option><option value="pingPong">Пин-понг</option><option value="colorRing">Цветовое кольцо</option></select></label>

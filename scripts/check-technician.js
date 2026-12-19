@@ -39,12 +39,12 @@ app.whenReady().then(async()=>{try{
   assert.equal(await run(`document.querySelector('.tech-screen').innerText`),await run(`document.querySelector('.tech-screen').innerText`,player),'same information on both screens');
   await click('[data-tech="capture"][data-slot="0"]',player);
   assert.equal(await run(`!!document.querySelector('.tech-modal')`),true);
-  await press([15]);await until(async()=>(await snapshot()).settings.buttons[0]===15,'capture button 16');
+  await press([15]);await until(async()=>JSON.parse((await snapshot()).settings.buttons[0])[2]==='button:15','capture button 16');
   assert.equal((await snapshot()).capture,null);
   await press([15],false);await pause(100);assert.equal((await snapshot()).counters[0],1,'holding does not repeat');await press([]);
   for(let i=0;i<14;i++)await press([15]);assert.equal((await snapshot()).counters[0],15);
   await press([15]);assert.equal((await snapshot()).counters[0],0);
-  await run(`document.querySelector('[data-port]').value='COM99';true`);await click('[data-tech="port"]');
+  await run(`(()=>{const s=document.querySelector('[data-port]');const o=document.createElement('option');o.value='COM99';o.textContent=o.value;s.append(o);s.value=o.value;return true})()`);await click('[data-tech="port"]');
   await until(async()=>(await snapshot()).led.connected,'test LED connected');
   await click('[data-tech="calibrate"]');assert.equal(commands.at(-1),'CAL 1');
   for(let channel=0;channel<8;channel++)await click(`[data-tech="corner"][data-slot="${7-channel}"]`,channel%2?player:control);
@@ -52,9 +52,9 @@ app.whenReady().then(async()=>{try{
   assert.deepEqual((await snapshot()).settings.channels,[7,6,5,4,3,2,1,0]);
   await click('[data-tech="corner"][data-slot="3"]');assert(commands.includes('PULSE 5 W'),'click tests the assigned physical strip');
   await press([15,4]);assert(commands.includes('PULSE 8 R')&&commands.includes('PULSE 4 R'),'mapped button LEDs');
-  await run(`const select=document.querySelector('[data-tech-language]');select.value='en';select.dispatchEvent(new Event('change',{bubbles:true}));true`,player);
+  await run(`document.querySelector('[data-tech-lang-toggle]').click();document.querySelector('[data-tech-language="en"]').click();true`,player);
   await until(()=>run(`document.querySelector('.tech-header h1').textContent==='Technician mode'`),'language sync');
-  await run(`const select=document.querySelector('[data-tech-language]');select.value='ru';select.dispatchEvent(new Event('change',{bubbles:true}));true`);
+  await run(`document.querySelector('[data-tech-lang-toggle]').click();document.querySelector('[data-tech-language="ru"]').click();true`);
   await until(()=>run(`document.querySelector('.tech-header h1').textContent==='Режим техника'`),'Russian restored');
   await capture('technician-portrait',control);await capture('technician-landscape',player);
   await click('[data-tech="calibrate"]');await capture('technician-calibration',player);await click('[data-tech="cancel"]');
@@ -70,7 +70,7 @@ app.whenReady().then(async()=>{try{
   await run(`window.testPad={index:0,id:'USB technician test',connected:true,buttons:Array.from({length:24},()=>({pressed:false,value:0}))};Object.defineProperty(navigator,'getGamepads',{value:()=>[window.testPad],configurable:true});true`);await pause(70);
   await click('[data-tech="close"]');await until(async()=>!(await snapshot()).staff,'closed');
   await scan('111');await scan('222');await click('[data-lobby-start]');await until(()=>latest.phase==='game','next round');
-  let target=[...latest.target];for(const color of target){const slot=['red','green','blue','yellow'].indexOf(color);await press([saved.buttons[slot]])}
+  let target=[...latest.target];for(const color of target){const slot=['red','green','blue','yellow'].indexOf(color);await press([Number(JSON.parse(saved.buttons[slot])[2].replace('button:',''))])}
   assert.equal(latest.scores[0],1,'assigned buttons work in a real round');
   await until(()=>latest.phase==='results','results');
   assert(commands.includes('FILL 240 G')&&commands.includes('FILL 15 R'),'winner green, loser red on remapped channels');
